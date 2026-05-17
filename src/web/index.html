@@ -147,6 +147,61 @@
         flex: 1 1 132px;
       }
 
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .metric {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px;
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 18px;
+      }
+
+      .tree {
+        display: grid;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+      }
+
+      .tree li {
+        list-style: none;
+      }
+
+      .tree button {
+        width: 100%;
+        background: #eef6f5;
+        color: var(--accent-dark);
+        text-align: left;
+      }
+
+      .tree button:hover {
+        background: #d6edeb;
+      }
+
+      .tree-indexes {
+        display: grid;
+        gap: 6px;
+        margin-top: 8px;
+        padding-left: 12px;
+      }
+
       .vector-row {
         display: grid;
         grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.1fr);
@@ -220,10 +275,26 @@
             </label>
             <label>
               Secret
-              <input name="secretAccessKey" value="local-secret" type="password" autocomplete="off">
+              <input name="secretAccessKey" value="" type="password" autocomplete="off">
             </label>
             <button type="submit">Connect</button>
           </form>
+        </section>
+
+        <section>
+          <h2>Overview</h2>
+          <div class="metrics" id="overview">
+            <div class="metric"><span>Bucket count</span><strong data-field="bucketCount">0</strong></div>
+            <div class="metric"><span>Index count</span><strong data-field="indexCount">0</strong></div>
+            <div class="metric"><span>Selected index</span><strong data-field="selectedIndexName">documents</strong></div>
+            <div class="metric"><span>Vector count</span><strong data-field="selectedIndexVectorCount">0</strong></div>
+            <div class="metric"><span>Dimension</span><strong data-field="selectedIndexDimension">3</strong></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Resource Tree</h2>
+          <ul class="tree" id="resource-tree"></ul>
         </section>
 
         <section>
@@ -311,8 +382,30 @@
 
         <div class="vector-row">
           <section>
+            <h2>Vector Detail</h2>
+            <form id="detail-form">
+              <label>
+                Index
+                <input name="index" value="documents" autocomplete="off">
+              </label>
+              <label>
+                Key
+                <input name="key" value="doc-intro" autocomplete="off">
+              </label>
+              <div class="actions">
+                <button type="submit" name="action" value="get">Get vector</button>
+                <button type="submit" name="action" value="delete">Delete vector</button>
+              </div>
+            </form>
+          </section>
+
+          <section>
             <h2>Query</h2>
             <form id="query-form">
+              <label>
+                Index
+                <input name="index" value="documents" autocomplete="off">
+              </label>
               <label>
                 Vector
                 <input name="vector" value="0.9, 0.1, 0.1" autocomplete="off">
@@ -321,10 +414,20 @@
                 Top K
                 <input name="topK" value="3" inputmode="numeric">
               </label>
+              <label>
+                <input name="includeMetadata" type="checkbox" checked>
+                Include metadata
+              </label>
+              <label>
+                Filter JSON
+                <textarea name="filter">{}</textarea>
+              </label>
               <button type="submit">Query</button>
             </form>
           </section>
+        </div>
 
+        <div class="vector-row">
           <section class="results">
             <h2>Results</h2>
             <pre id="results">{}</pre>
@@ -333,14 +436,21 @@
       </div>
     </main>
 
-    <script>
+    <script type="module">
+      import { applySelectedIndexToForms } from "./form-sync.js";
+
       const results = document.querySelector("#results");
       const status = document.querySelector("#status");
+      const overview = document.querySelector("#overview");
+      const resourceTree = document.querySelector("#resource-tree");
+
+      refreshReadModels();
 
       document.querySelector("#connection-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const body = formObject(event.currentTarget);
         await request("/api/connection", { method: "PUT", body });
+        await refreshReadModels();
       });
 
       document.querySelector("#bucket-form").addEventListener("submit", async (event) => {
@@ -355,7 +465,10 @@
           await request(`/api/vector-buckets/${encodeURIComponent(data.bucket)}`);
           return;
         }
-        await request("/api/vector-buckets", { method: "POST", body: { bucket: data.bucket } });
+        const created = await request("/api/vector-buckets", { method: "POST", body: { bucket: data.bucket } });
+        if (created) {
+          await refreshReadModels();
+        }
       });
 
       document.querySelector("#index-form").addEventListener("submit", async (event) => {
@@ -370,7 +483,7 @@
           await request(`/api/indexes/${encodeURIComponent(data.index)}`);
           return;
         }
-        await request("/api/indexes", {
+        const created = await request("/api/indexes", {
           method: "POST",
           body: {
             bucket: data.bucket,
@@ -378,6 +491,10 @@
             dimension: Number.parseInt(data.dimension, 10)
           }
         });
+        if (created) {
+          applySelectedIndex(created);
+          await refreshReadModels();
+        }
       });
 
       document.querySelector("#list-form").addEventListener("submit", async (event) => {
@@ -389,60 +506,172 @@
 
       document.querySelector("#insert-form").addEventListener("submit", async (event) => {
         event.preventDefault();
-        const connection = formObject(document.querySelector("#connection-form"));
         const data = formObject(event.currentTarget);
         const vector = parseVector(data.vector);
         const dimension = Number.parseInt(data.dimension, 10);
         if (vector.length !== dimension) {
-          throw new Error(`Vector dimension must be ${dimension}`);
+          showError(`Vector dimension must be ${dimension}`);
+          return;
         }
-        await request("/api/vectors", {
+        const metadata = parseJsonField(data.metadata || "{}", "Metadata JSON");
+        if (!metadata.ok) {
+          return;
+        }
+        const inserted = await request("/api/vectors", {
           method: "POST",
           body: {
-            index: connection.index,
+            index: formObject(document.querySelector("#connection-form")).index,
             key: data.key,
             vector,
-            metadata: JSON.parse(data.metadata || "{}")
+            metadata: metadata.value
           }
         });
+        if (inserted) {
+          await refreshReadModels();
+        }
+      });
+
+      document.querySelector("#detail-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = formObject(event.currentTarget);
+        const path = `/api/vectors/${encodeURIComponent(data.key)}?index=${encodeURIComponent(data.index)}`;
+        if (event.submitter.value === "delete") {
+          const deleted = await request(path, { method: "DELETE" });
+          if (deleted) {
+            await refreshReadModels();
+          }
+          return;
+        }
+        await request(path);
       });
 
       document.querySelector("#query-form").addEventListener("submit", async (event) => {
         event.preventDefault();
-        const connection = formObject(document.querySelector("#connection-form"));
         const data = formObject(event.currentTarget);
+        const filter = parseJsonField(data.filter || "{}", "Filter JSON");
+        if (!filter.ok) {
+          return;
+        }
         await request("/api/query", {
           method: "POST",
           body: {
-            index: connection.index,
+            index: data.index,
             vector: parseVector(data.vector),
-            topK: Number.parseInt(data.topK, 10)
+            topK: Number.parseInt(data.topK, 10),
+            includeMetadata: event.currentTarget.elements.includeMetadata.checked,
+            filter: filter.value
           }
         });
       });
 
+      async function refreshReadModels() {
+        const connection = formObject(document.querySelector("#connection-form"));
+        const [overviewBody, treeBody] = await Promise.all([
+          request(`/api/overview?index=${encodeURIComponent(connection.index)}`, { silent: true }),
+          request("/api/resource-tree", { silent: true })
+        ]);
+        if (overviewBody) {
+          renderOverview(overviewBody);
+        }
+        if (treeBody) {
+          renderResourceTree(treeBody);
+        }
+      }
+
+      function renderOverview(body) {
+        overview.querySelector('[data-field="bucketCount"]').textContent = body.bucketCount;
+        overview.querySelector('[data-field="indexCount"]').textContent = body.indexCount;
+        overview.querySelector('[data-field="selectedIndexName"]').textContent = body.selectedIndex?.name || "None";
+        overview.querySelector('[data-field="selectedIndexVectorCount"]').textContent = body.selectedIndexVectorCount;
+        overview.querySelector('[data-field="selectedIndexDimension"]').textContent = body.selectedIndex?.dimension || "None";
+      }
+
+      function renderResourceTree(body) {
+        resourceTree.textContent = "";
+        for (const bucket of body.buckets) {
+          const item = document.createElement("li");
+          const bucketLabel = document.createElement("strong");
+          bucketLabel.textContent = bucket.name;
+          item.append(bucketLabel);
+
+          const indexList = document.createElement("div");
+          indexList.className = "tree-indexes";
+          for (const index of bucket.indexes) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = `${index.name} (${index.dimension}d, ${index.metric})`;
+            button.addEventListener("click", async () => {
+              applySelectedIndex({ ...index, bucket: bucket.name });
+              await refreshReadModels();
+            });
+            indexList.append(button);
+          }
+          item.append(indexList);
+          resourceTree.append(item);
+        }
+      }
+
+      function applySelectedIndex(selection) {
+        const forms = [
+          document.querySelector("#connection-form"),
+          document.querySelector("#index-form"),
+          document.querySelector("#list-form"),
+          document.querySelector("#insert-form"),
+          document.querySelector("#query-form"),
+          document.querySelector("#detail-form")
+        ];
+        applySelectedIndexToForms(selection, forms);
+      }
+
       async function request(path, options = {}) {
         try {
-          status.textContent = "Running";
-          results.classList.remove("error");
+          if (!options.silent) {
+            status.textContent = "Running";
+            results.classList.remove("error");
+          }
           const response = await fetch(path, {
             method: options.method || "GET",
             headers: options.body ? { "content-type": "application/json" } : undefined,
             body: options.body ? JSON.stringify(options.body) : undefined
           });
           const body = await response.json();
-          results.textContent = JSON.stringify(body, null, 2);
-          if (!response.ok) {
-            results.classList.add("error");
-            status.textContent = "Error";
-            return;
+          if (!options.silent) {
+            results.textContent = JSON.stringify(body, null, 2);
           }
-          status.textContent = "Ready";
+          if (!response.ok) {
+            if (!options.silent) {
+              results.classList.add("error");
+              status.textContent = "Error";
+            }
+            return null;
+          }
+          if (!options.silent) {
+            status.textContent = "Ready";
+          }
+          return body;
         } catch (error) {
-          results.classList.add("error");
-          results.textContent = error.message;
-          status.textContent = "Error";
+          if (!options.silent) {
+            results.classList.add("error");
+            results.textContent = error.message;
+            status.textContent = "Error";
+          }
+          return null;
         }
+      }
+
+      function parseJsonField(value, label) {
+        try {
+          return { ok: true, value: JSON.parse(value) };
+        } catch (error) {
+          showError(`${label} must be valid JSON: ${error.message}`);
+          return { ok: false };
+        }
+      }
+
+      function showError(message) {
+        results.classList.add("error");
+        results.textContent = message;
+        status.textContent = "Error";
       }
 
       function formObject(form) {

@@ -50,6 +50,68 @@ test("mock adapter queries vectors by similarity and returns scored matches", as
   assert.ok(result.matches[0].score >= result.matches[1].score);
   assert.ok(result.matches[0].key);
   assert.equal(typeof result.matches[0].score, "number");
+  assert.ok(result.matches[0].metadata);
+});
+
+test("mock adapter filters query matches by metadata scalar equality", async () => {
+  const adapter = createMockS3VectorAdapter();
+
+  await adapter.putVector({
+    index: "documents",
+    key: "doc-filter",
+    vector: [0.85, 0.1, 0.1],
+    metadata: { title: "Filtered vector", category: "guide", public: true, rank: 1 },
+  });
+
+  const result = await adapter.queryVectors({
+    index: "documents",
+    vector: [0.9, 0.1, 0.1],
+    filter: { category: "guide", public: true, rank: 1 },
+    topK: 5,
+  });
+
+  assert.deepEqual(
+    result.matches.map((match) => match.key),
+    ["doc-filter"],
+  );
+});
+
+test("mock adapter can omit metadata from query matches", async () => {
+  const adapter = createMockS3VectorAdapter();
+
+  const result = await adapter.queryVectors({
+    index: "documents",
+    vector: [0.9, 0.1, 0.1],
+    includeMetadata: false,
+  });
+
+  assert.ok(result.matches.length > 0);
+  assert.equal("metadata" in result.matches[0], false);
+});
+
+test("mock adapter rejects invalid query filters", async () => {
+  const adapter = createMockS3VectorAdapter();
+  const invalidFilters = [
+    ["array", []],
+    ["nested object", { category: { eq: "guide" } }],
+    ["operator", { $and: "guide" }],
+    ["string", "category=guide"],
+  ];
+
+  for (const [label, filter] of invalidFilters) {
+    await assert.rejects(
+      () =>
+        adapter.queryVectors({
+          index: "documents",
+          vector: [0.9, 0.1, 0.1],
+          filter,
+        }),
+      {
+        code: "VALIDATION_ERROR",
+      },
+      label,
+    );
+  }
 });
 
 test("mock adapter rejects vectors that do not match index dimension", async () => {

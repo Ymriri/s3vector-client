@@ -80,6 +80,74 @@ test("API supports mock list, insert, and query flow", async (t) => {
   assert.ok(queryBody.matches.some((match) => match.key === "doc-api"));
 });
 
+test("API exposes overview and resource tree read models", async (t) => {
+  const baseUrl = await withServer(t);
+
+  const overview = await jsonFetch(`${baseUrl}/api/overview?index=documents`);
+  assert.equal(overview.status, 200);
+  assert.equal(overview.body.bucketCount, 2);
+  assert.equal(overview.body.indexCount, 2);
+  assert.deepEqual(overview.body.selectedIndex, {
+    name: "documents",
+    bucket: "vectors",
+    dimension: 3,
+    metric: "cosine",
+  });
+  assert.equal(overview.body.selectedIndexVectorCount, 2);
+
+  const tree = await jsonFetch(`${baseUrl}/api/resource-tree`);
+  assert.equal(tree.status, 200);
+  assert.deepEqual(
+    tree.body.buckets.map((bucket) => bucket.name),
+    ["vectors", "support"],
+  );
+  const vectorsBucket = tree.body.buckets.find((bucket) => bucket.name === "vectors");
+  assert.deepEqual(vectorsBucket.indexes, [{ name: "documents", dimension: 3, metric: "cosine" }]);
+});
+
+test("API query supports metadata filters and metadata response shaping", async (t) => {
+  const baseUrl = await withServer(t);
+
+  await jsonFetch(`${baseUrl}/api/vectors`, {
+    method: "POST",
+    body: {
+      index: "documents",
+      key: "doc-filtered",
+      vector: [0.9, 0.1, 0.1],
+      metadata: { category: "guide", public: true, rank: 1 },
+    },
+  });
+
+  const filtered = await jsonFetch(`${baseUrl}/api/query`, {
+    method: "POST",
+    body: {
+      index: "documents",
+      vector: [0.9, 0.1, 0.1],
+      topK: 5,
+      filter: { category: "guide", public: true, rank: 1 },
+      includeMetadata: false,
+    },
+  });
+
+  assert.equal(filtered.status, 200);
+  assert.deepEqual(
+    filtered.body.matches.map((match) => match.key),
+    ["doc-filtered"],
+  );
+  assert.equal("metadata" in filtered.body.matches[0], false);
+
+  const invalid = await jsonFetch(`${baseUrl}/api/query`, {
+    method: "POST",
+    body: {
+      index: "documents",
+      vector: [0.9, 0.1, 0.1],
+      filter: { $and: "guide" },
+    },
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.body.error.code, "VALIDATION_ERROR");
+});
+
 test("API returns validation errors as JSON", async (t) => {
   const baseUrl = await withServer(t);
 
@@ -183,6 +251,32 @@ test("API exposes deterministic mock routes for S3 Vector operation families", a
     method: "DELETE",
   });
   assert.equal(deleteBucket.status, 200);
+});
+
+test("API supports vector detail and delete flow", async (t) => {
+  const baseUrl = await withServer(t);
+
+  await jsonFetch(`${baseUrl}/api/vectors`, {
+    method: "POST",
+    body: {
+      index: "documents",
+      key: "doc-detail",
+      vector: [0.3, 0.3, 0.9],
+      metadata: { category: "detail" },
+    },
+  });
+
+  const detail = await jsonFetch(`${baseUrl}/api/vectors/doc-detail?index=documents`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.key, "doc-detail");
+
+  const deleted = await jsonFetch(`${baseUrl}/api/vectors/doc-detail?index=documents`, {
+    method: "DELETE",
+  });
+  assert.equal(deleted.status, 200);
+
+  const vectors = await jsonFetch(`${baseUrl}/api/vectors?index=documents`);
+  assert.equal(vectors.body.items.some((item) => item.key === "doc-detail"), false);
 });
 
 test("API rejects vectors that do not match the target index dimension", async (t) => {

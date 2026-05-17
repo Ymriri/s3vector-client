@@ -92,6 +92,16 @@ async function routeApi(context) {
     return;
   }
 
+  if (method === "GET" && path === "/api/overview") {
+    writeJson(response, 200, await getOverview(adapter, url.searchParams.get("index")));
+    return;
+  }
+
+  if (method === "GET" && path === "/api/resource-tree") {
+    writeJson(response, 200, await getResourceTree(adapter));
+    return;
+  }
+
   if (path === "/api/vector-buckets") {
     if (method === "GET") {
       writeJson(response, 200, { items: await adapter.listVectorBuckets() });
@@ -201,6 +211,31 @@ async function routeApi(context) {
   }
 
   writeJson(response, 404, { error: { code: "NOT_FOUND", message: "Route not found" } });
+}
+
+async function getOverview(adapter, selectedIndexName) {
+  const [buckets, indexes] = await Promise.all([adapter.listVectorBuckets(), adapter.listIndexes()]);
+  const selectedIndex = selectedIndexName ? indexes.find((index) => index.name === selectedIndexName) : null;
+  const selectedIndexVectorCount = selectedIndex ? (await adapter.listVectors({ index: selectedIndex.name })).length : 0;
+
+  return {
+    bucketCount: buckets.length,
+    indexCount: indexes.length,
+    selectedIndex: selectedIndex ?? null,
+    selectedIndexVectorCount,
+  };
+}
+
+async function getResourceTree(adapter) {
+  const [buckets, indexes] = await Promise.all([adapter.listVectorBuckets(), adapter.listIndexes()]);
+  return {
+    buckets: buckets.map((bucket) => ({
+      ...bucket,
+      indexes: indexes
+        .filter((index) => index.bucket === bucket.name)
+        .map(({ name, dimension, metric }) => ({ name, dimension, metric })),
+    })),
+  };
 }
 
 async function readJson(request) {

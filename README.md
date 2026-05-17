@@ -1,6 +1,6 @@
 # S3 Vector Client
 
-Local MVP web client for S3 Vector-compatible services. The current milestone is mock-first: it runs with deterministic in-memory data, exposes a small HTTP API, and serves a static workbench UI for connection, bucket/index browsing, vector insert, and vector query flows.
+Local MVP web client for S3 Vector-compatible services. The current milestone is mock-first: it runs with deterministic in-memory data, exposes a small HTTP API, and serves a static workbench UI for connection, bucket/index browsing, vector insert/detail/delete, and vector query flows.
 
 ## Requirements
 
@@ -33,9 +33,17 @@ npm test
 
 - Configurable S3 Vector-compatible endpoint fields with explicit host/port validation.
 - In-memory mock adapter with deterministic buckets, indexes, vectors, policies, tags, and similarity query results.
-- HTTP API for health, connection, vector buckets, indexes, vectors, query, policy, and tags.
-- Static Web UI for connection setup, bucket search/create, index search/create with dimension, vector list, insert, query, and result/error display.
+- HTTP API for health, connection, vector buckets, indexes, vectors, query, policy, tags, and local UI read models.
+- Static Web UI for connection setup, overview, bucket-to-index resource tree, bucket search/create, index search/create with dimension, vector list, insert, detail/delete, query, and result/error display.
+- Query supports strict metadata scalar equality filters. Metadata is included by default and is omitted only when `includeMetadata` is explicitly `false`.
 - Secrets are accepted only as in-memory connection fields and are not echoed by API responses.
+
+## Local UI Read Models
+
+The overview and resource tree endpoints are server-composed helpers for the static UI, not adapter methods:
+
+- `GET /api/overview?index=documents`
+- `GET /api/resource-tree`
 
 ## Out Of Scope
 

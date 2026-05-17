@@ -119,16 +119,14 @@ export function createMockS3VectorAdapter() {
       return { deleted: true };
     },
 
-    async queryVectors({ index, vector, topK = 3 }) {
+    async queryVectors({ index, vector, topK = 3, filter, includeMetadata = true }) {
       assertVector(vector);
       assertVectorDimension(indexes, index, vector);
+      assertQueryFilter(filter);
       const limit = Math.max(1, Number.parseInt(topK, 10) || 3);
       const matches = Array.from(requireVectorMap(vectors, index).values())
-        .map((item) => ({
-          key: item.key,
-          score: cosineSimilarity(vector, item.vector),
-          metadata: clone(item.metadata),
-        }))
+        .filter((item) => metadataMatches(item.metadata, filter))
+        .map((item) => buildQueryMatch(item, vector, includeMetadata))
         .sort((left, right) => right.score - left.score)
         .slice(0, limit);
 
@@ -210,6 +208,46 @@ function assertVectorDimension(indexes, index, vector) {
   if (vector.length !== config.dimension) {
     throw new ValidationError(`vector dimension must be ${config.dimension}`);
   }
+}
+
+function assertQueryFilter(filter) {
+  if (filter === undefined) {
+    return;
+  }
+  if (!isPlainObject(filter)) {
+    throw new ValidationError("filter must be an object with scalar equality values");
+  }
+  for (const [key, value] of Object.entries(filter)) {
+    if (key.startsWith("$") || !isScalarFilterValue(value)) {
+      throw new ValidationError("filter only supports scalar metadata equality");
+    }
+  }
+}
+
+function metadataMatches(metadata = {}, filter) {
+  if (filter === undefined) {
+    return true;
+  }
+  return Object.entries(filter).every(([key, value]) => metadata[key] === value);
+}
+
+function buildQueryMatch(item, queryVector, includeMetadata) {
+  const match = {
+    key: item.key,
+    score: cosineSimilarity(queryVector, item.vector),
+  };
+  if (includeMetadata !== false) {
+    match.metadata = clone(item.metadata);
+  }
+  return match;
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
+}
+
+function isScalarFilterValue(value) {
+  return value === null || ["string", "number", "boolean"].includes(typeof value);
 }
 
 function cosineSimilarity(left, right) {
