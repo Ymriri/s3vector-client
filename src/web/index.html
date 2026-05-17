@@ -7,14 +7,19 @@
     <style>
       :root {
         color-scheme: light;
-        --ink: #1f2933;
-        --muted: #596775;
-        --line: #d8dee7;
+        --ink: #172033;
+        --muted: #5b6575;
+        --soft: #8792a2;
+        --line: #dfe4ea;
         --panel: #ffffff;
-        --page: #f4f7fb;
-        --accent: #0f766e;
-        --accent-dark: #115e59;
+        --panel-soft: #f7f9fb;
+        --page: #f2f5f8;
+        --accent: #10b981;
+        --accent-dark: #059669;
+        --accent-soft: #e8f8f1;
         --danger: #b42318;
+        --danger-soft: #fff1f0;
+        --shadow: 0 18px 50px rgba(23, 32, 51, 0.08);
       }
 
       * {
@@ -29,74 +34,45 @@
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
 
-      header {
-        border-bottom: 1px solid var(--line);
-        background: #ffffff;
+      a {
+        color: inherit;
+        text-decoration: none;
       }
 
-      .bar,
-      main {
-        width: min(1180px, calc(100vw - 32px));
-        margin: 0 auto;
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
       }
 
-      .bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 18px 0;
+      button {
+        border: 0;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #ffffff;
+        cursor: pointer;
+        font-weight: 700;
+        padding: 10px 14px;
       }
 
-      h1 {
-        margin: 0;
-        font-size: 24px;
-        letter-spacing: 0;
+      button:hover {
+        background: var(--accent-dark);
       }
 
-      .status {
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      main {
-        display: grid;
-        grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
-        gap: 20px;
-        padding: 22px 0 32px;
-      }
-
-      section {
-        background: var(--panel);
+      button.secondary,
+      .nav-link,
+      .tab-link {
         border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 16px;
+        background: #ffffff;
+        color: var(--ink);
       }
 
-      .sidebar,
-      .workbench,
-      .stack {
-        display: grid;
-        gap: 14px;
-        align-content: start;
-      }
-
-      h2 {
-        margin: 0 0 14px;
-        font-size: 17px;
-      }
-
-      form {
-        display: grid;
-        gap: 12px;
-      }
-
-      label {
-        display: grid;
-        gap: 6px;
-        color: var(--muted);
-        font-size: 13px;
-        font-weight: 600;
+      button.secondary:hover,
+      .nav-link:hover,
+      .tab-link:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
       }
 
       input,
@@ -106,29 +82,320 @@
         border: 1px solid var(--line);
         border-radius: 6px;
         color: var(--ink);
-        font: inherit;
         padding: 10px 11px;
         background: #ffffff;
       }
 
       textarea {
-        min-height: 86px;
+        min-height: 96px;
         resize: vertical;
       }
 
-      button {
-        border: 0;
-        border-radius: 6px;
-        background: var(--accent);
-        color: #ffffff;
-        cursor: pointer;
-        font: inherit;
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 13px;
         font-weight: 700;
-        padding: 10px 12px;
       }
 
-      button:hover {
-        background: var(--accent-dark);
+      form {
+        display: grid;
+        gap: 12px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: 25px;
+        letter-spacing: 0;
+      }
+
+      h2 {
+        font-size: 18px;
+        letter-spacing: 0;
+      }
+
+      h3 {
+        font-size: 15px;
+        letter-spacing: 0;
+      }
+
+      .route[hidden],
+      .task-panel[hidden] {
+        display: none !important;
+      }
+
+      .login-shell {
+        width: min(1480px, calc(100vw - 48px));
+        min-height: calc(100vh - 64px);
+        margin: 32px auto;
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .login-aside {
+        display: grid;
+        align-content: space-between;
+        gap: 28px;
+        padding: 32px 28px;
+        border-right: 1px solid var(--line);
+        background: #fbfcfd;
+      }
+
+      .brand {
+        display: grid;
+        gap: 8px;
+      }
+
+      .brand-title {
+        font-size: 24px;
+        font-weight: 800;
+      }
+
+      .brand-subtitle,
+      .login-meta,
+      .status,
+      .panel-note,
+      .resource-meta {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .login-links {
+        display: grid;
+        gap: 12px;
+      }
+
+      .nav-link {
+        display: block;
+        border-radius: 6px;
+        padding: 12px 14px;
+        font-weight: 800;
+      }
+
+      .login-main {
+        padding: 58px 44px 40px;
+      }
+
+      .login-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+        gap: 32px;
+        align-items: start;
+      }
+
+      .login-card,
+      .console-card,
+      .results-card,
+      .resource-tree,
+      .context-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .login-card {
+        border: 0;
+      }
+
+      .login-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+
+      .advanced-panel {
+        display: grid;
+        gap: 18px;
+        padding: 8px 0 0 30px;
+        border-left: 1px solid var(--line);
+      }
+
+      .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .checkbox-label input {
+        width: auto;
+      }
+
+      .connect-actions {
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .connect-actions button {
+        width: 100%;
+      }
+
+      .console-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 268px minmax(0, 1fr);
+        background: #ffffff;
+      }
+
+      .console-sidebar {
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 16px;
+        padding: 18px 14px;
+        border-right: 1px solid var(--line);
+        background: #fbfcfd;
+      }
+
+      .resource-tree,
+      .context-card {
+        padding: 14px;
+      }
+
+      .resource-tree {
+        display: grid;
+        gap: 12px;
+        align-content: start;
+      }
+
+      .tree-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .resource-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .resource-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-radius: 6px;
+        padding: 9px 10px;
+        background: var(--panel-soft);
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .resource-row.active {
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-weight: 800;
+      }
+
+      .console-main {
+        min-width: 0;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+
+      .topbar {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .breadcrumb {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .breadcrumb strong {
+        overflow: hidden;
+        color: var(--ink);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        font-size: 13px;
+        font-weight: 800;
+        padding: 6px 10px;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 14px 24px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .tab-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 42px;
+        border-bottom: 0;
+        border-radius: 6px 6px 0 0;
+        padding: 10px 16px;
+        color: var(--muted);
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .tab-link.active {
+        border-color: var(--accent);
+        background: #ffffff;
+        color: var(--accent-dark);
+        box-shadow: inset 0 -3px 0 var(--accent);
+      }
+
+      .workspace {
+        min-width: 0;
+        display: grid;
+        grid-template-columns: minmax(360px, 1fr) minmax(340px, 0.75fr);
+        gap: 18px;
+        padding: 20px 24px 26px;
+        background: #f8fafc;
+      }
+
+      .console-card,
+      .results-card {
+        min-width: 0;
+        padding: 18px;
+      }
+
+      .task-panel {
+        display: grid;
+        gap: 16px;
+      }
+
+      .panel-heading {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 4px;
       }
 
       .grid {
@@ -149,38 +416,100 @@
 
       .metrics {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 10px;
       }
 
       .metric {
         border: 1px solid var(--line);
         border-radius: 6px;
-        padding: 10px;
+        background: var(--panel-soft);
+        padding: 12px;
       }
 
       .metric span {
         display: block;
         color: var(--muted);
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 800;
         text-transform: uppercase;
       }
 
       .metric strong {
         display: block;
         margin-top: 4px;
-        font-size: 18px;
+        font-size: 22px;
       }
 
-      .vector-row {
+      .result-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .result-view {
         display: grid;
-        grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.1fr);
-        gap: 14px;
+        gap: 12px;
       }
 
-      .results {
-        min-height: 260px;
+      .result-summary {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .result-table-wrap {
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #ffffff;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        max-width: 260px;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 11px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: var(--panel-soft);
+        color: var(--muted);
+        font-weight: 800;
+      }
+
+      td {
+        word-break: break-word;
+      }
+
+      .result-details {
+        display: grid;
+        gap: 8px;
+      }
+
+      .detail-row {
+        display: grid;
+        grid-template-columns: 140px minmax(0, 1fr);
+        gap: 12px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px;
+        background: #ffffff;
+      }
+
+      .detail-row span {
+        color: var(--muted);
+        font-weight: 800;
       }
 
       pre {
@@ -192,228 +521,402 @@
         line-height: 1.5;
       }
 
+      .raw-json {
+        max-height: 340px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #ffffff;
+        padding: 12px;
+      }
+
       .error {
         color: var(--danger);
       }
 
-      @media (max-width: 860px) {
-        main,
-        .vector-row {
+      .error-box {
+        border: 1px solid #fecaca;
+        border-radius: 6px;
+        background: var(--danger-soft);
+        color: var(--danger);
+        padding: 12px;
+        font-weight: 800;
+      }
+
+      @media (max-width: 980px) {
+        .login-shell,
+        .console-shell,
+        .workspace,
+        .login-grid {
           grid-template-columns: 1fr;
         }
 
-        .bar {
-          align-items: flex-start;
-          flex-direction: column;
+        .login-shell {
+          width: min(100vw - 24px, 760px);
+          margin: 12px auto;
+        }
+
+        .login-aside,
+        .advanced-panel,
+        .console-sidebar {
+          border-right: 0;
+          border-left: 0;
+        }
+
+        .console-shell {
+          grid-template-rows: auto 1fr;
+        }
+
+        .metrics {
+          grid-template-columns: 1fr;
         }
       }
     </style>
   </head>
   <body>
-    <header>
-      <div class="bar">
-        <h1>S3 Vector Client</h1>
-        <div class="status" id="status">Mock adapter ready</div>
-      </div>
-    </header>
-
     <main>
-      <div class="sidebar">
-        <section>
-          <h2>Connection</h2>
-          <form id="connection-form">
-            <label>
-              Endpoint and port
-              <input name="endpoint" value="http://127.0.0.1:9000" autocomplete="off">
-            </label>
-            <div class="grid">
-              <label>
-                Region
-                <input name="region" value="us-east-1" autocomplete="off">
-              </label>
-              <label>
-                Bucket
-                <input name="bucket" value="vectors" autocomplete="off">
-              </label>
+      <section class="route" id="login-route" data-route="login">
+        <div class="login-shell">
+          <aside class="login-aside">
+            <div class="brand">
+              <div class="brand-title">S3 Vector Client</div>
+              <p class="brand-subtitle">Connect to a local or remote vector endpoint, then manage buckets, indexes, vectors, and queries in a focused console.</p>
             </div>
-            <label>
-              Index
-              <input name="index" value="documents" autocomplete="off">
-            </label>
-            <label>
-              Access key
-              <input name="accessKeyId" value="local-access-key" autocomplete="off">
-            </label>
-            <label>
-              Secret
-              <input name="secretAccessKey" value="" type="password" autocomplete="off">
-            </label>
-            <button type="submit">Connect</button>
-          </form>
-        </section>
+            <nav class="login-links" aria-label="Login navigation">
+              <a class="nav-link" href="#/login">Connection</a>
+              <a class="nav-link" href="#/console/overview">Open Console</a>
+              <a class="nav-link" href="#/console/query">Vector Search</a>
+            </nav>
+            <div class="login-meta">Hash routes: #/login and #/console/&lt;task&gt;</div>
+          </aside>
 
-        <section>
-          <h2>Overview</h2>
-          <div class="metrics" id="overview">
-            <div class="metric"><span>Bucket count</span><strong data-field="bucketCount">0</strong></div>
-            <div class="metric"><span>Index count</span><strong data-field="indexCount">0</strong></div>
-            <div class="metric"><span>Vector count</span><strong data-field="vectorCount">0</strong></div>
-          </div>
-        </section>
-
-        <section>
-          <h2>Bucket Search</h2>
-          <form id="bucket-form">
-            <label>
-              Bucket
-              <input name="bucket" value="vectors" autocomplete="off">
-            </label>
-            <div class="actions">
-              <button type="submit" name="action" value="list">List buckets</button>
-              <button type="submit" name="action" value="get">Search bucket</button>
-              <button type="submit" name="action" value="create">Create bucket</button>
-            </div>
-          </form>
-        </section>
-
-        <section>
-          <h2>Index Search</h2>
-          <form id="index-form">
-            <label>
-              Bucket
-              <input name="bucket" value="vectors" autocomplete="off">
-            </label>
-            <label>
-              Index
-              <input name="index" value="documents" autocomplete="off">
-            </label>
-            <label>
-              Dimension
-              <input name="dimension" value="3" inputmode="numeric">
-            </label>
-            <div class="actions">
-              <button type="submit" name="action" value="list">List indexes</button>
-              <button type="submit" name="action" value="get">Search index</button>
-              <button type="submit" name="action" value="create">Create index</button>
-            </div>
-          </form>
-        </section>
-      </div>
-
-      <div class="workbench">
-        <div class="vector-row">
-          <section>
-            <h2>Vector List</h2>
-            <form id="list-form">
-              <label>
-                Resource
-                <select name="resource">
-                  <option value="indexes">Indexes</option>
-                  <option value="vectors">Vectors</option>
-                </select>
-              </label>
-              <label>
-                Index
-                <input name="index" value="documents" autocomplete="off">
-              </label>
-              <button type="submit">List</button>
-            </form>
-          </section>
-
-          <section>
-            <h2>Insert</h2>
-            <form id="insert-form">
-              <label>
-                Dimension
-                <input name="dimension" value="3" inputmode="numeric">
-              </label>
-              <label>
-                Key
-                <input name="key" value="doc-local" autocomplete="off">
-              </label>
-              <label>
-                Vector
-                <input name="vector" value="0.4, 0.4, 0.8" autocomplete="off">
-              </label>
-              <label>
-                Metadata JSON
-                <textarea name="metadata">{"title":"Local vector"}</textarea>
-              </label>
-              <button type="submit">Insert</button>
-            </form>
-          </section>
-        </div>
-
-        <div class="vector-row">
-          <section>
-            <h2>Vector Detail</h2>
-            <form id="detail-form">
-              <label>
-                Index
-                <input name="index" value="documents" autocomplete="off">
-              </label>
-              <label>
-                Key
-                <input name="key" value="doc-intro" autocomplete="off">
-              </label>
-              <div class="actions">
-                <button type="submit" name="action" value="get">Get vector</button>
-                <button type="submit" name="action" value="delete">Delete vector</button>
+          <div class="login-main">
+            <div class="login-title">
+              <div>
+                <h1>Connect to S3 Vector</h1>
+                <p class="panel-note">Use endpoint/IP plus port and keys before entering the console.</p>
               </div>
-            </form>
-          </section>
+              <div class="status" id="status">Mock adapter ready</div>
+            </div>
 
-          <section>
-            <h2>Query</h2>
-            <form id="query-form">
-              <label>
-                Index
-                <input name="index" value="documents" autocomplete="off">
-              </label>
-              <label>
-                Vector
-                <input name="vector" value="0.9, 0.1, 0.1" autocomplete="off">
-              </label>
-              <label>
-                Top K
-                <input name="topK" value="3" inputmode="numeric">
-              </label>
-              <label>
-                <input name="includeMetadata" type="checkbox" checked>
-                Include metadata
-              </label>
-              <label>
-                Filter JSON
-                <textarea name="filter">{}</textarea>
-              </label>
-              <button type="submit">Query</button>
-            </form>
-          </section>
-        </div>
+            <div class="login-grid">
+              <section class="login-card" aria-labelledby="connection-heading">
+                <h2 id="connection-heading">Connection</h2>
+                <form id="connection-form">
+                  <label>
+                    Endpoint and port
+                    <input name="endpoint" value="http://127.0.0.1:9000" autocomplete="off">
+                  </label>
+                  <div class="grid">
+                    <label>
+                      Region
+                      <input name="region" value="us-east-1" autocomplete="off">
+                    </label>
+                    <label>
+                      Bucket
+                      <input name="bucket" value="vectors" autocomplete="off">
+                    </label>
+                  </div>
+                  <label>
+                    Index
+                    <input name="index" value="documents" autocomplete="off">
+                  </label>
+                  <label>
+                    Access key
+                    <input name="accessKeyId" value="local-access-key" autocomplete="off">
+                  </label>
+                  <label>
+                    Secret
+                    <input name="secretAccessKey" value="" type="password" autocomplete="off">
+                  </label>
+                  <div class="connect-actions">
+                    <button type="submit">Connect and open console</button>
+                  </div>
+                </form>
+              </section>
 
-        <div class="vector-row">
-          <section class="results">
-            <h2>Results</h2>
-            <pre id="results">{}</pre>
-          </section>
+              <aside class="advanced-panel" aria-label="Connection options">
+                <h2>Advanced Options</h2>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="checkHealth" checked>
+                  Check health after connect
+                </label>
+                <label>
+                  Web UI API Base (optional)
+                  <input name="apiBase" aria-label="Optional Web UI API base derived from endpoint when empty" autocomplete="off">
+                </label>
+                <p class="panel-note">No server route changes are required. Navigation stays inside the current page through URL hashes.</p>
+              </aside>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <section class="route" id="console-route" data-route="console" hidden>
+        <div class="console-shell">
+          <aside class="console-sidebar">
+            <div class="brand">
+              <div class="brand-title">S3 Vector</div>
+              <p class="brand-subtitle">Admin console</p>
+            </div>
+
+            <section class="context-card">
+              <h2>Overview</h2>
+              <div class="metrics" id="overview">
+                <div class="metric"><span>Bucket count</span><strong data-field="bucketCount">0</strong></div>
+                <div class="metric"><span>Index count</span><strong data-field="indexCount">0</strong></div>
+                <div class="metric"><span>Vector count</span><strong data-field="vectorCount">0</strong></div>
+              </div>
+            </section>
+
+            <section class="resource-tree" aria-labelledby="resource-tree-heading">
+              <div class="tree-header">
+                <h2 id="resource-tree-heading">Resource Tree</h2>
+                <a class="panel-note" href="#/login">Edit connection</a>
+              </div>
+              <div class="resource-list">
+                <a class="resource-row active" href="#/console/buckets"><span>vectors</span><span>bucket</span></a>
+                <a class="resource-row" href="#/console/indexes"><span>documents</span><span>index</span></a>
+                <a class="resource-row" href="#/console/query"><span>query</span><span>search</span></a>
+              </div>
+            </section>
+
+            <section class="context-card">
+              <h3>Selected Context</h3>
+              <p class="resource-meta">Bucket and index selections sync across operation forms when an index is created.</p>
+            </section>
+          </aside>
+
+          <div class="console-main">
+            <header class="topbar">
+              <div class="breadcrumb">
+                <a href="#/console/overview">S3 Vector Client</a>
+                <span>/</span>
+                <strong id="active-task-label">Overview</strong>
+              </div>
+              <div class="status-pill">running</div>
+            </header>
+
+            <nav class="tabs" aria-label="Console task navigation">
+              <a class="tab-link" data-task-link="overview" href="#/console/overview">Overview</a>
+              <a class="tab-link" data-task-link="buckets" href="#/console/buckets">Buckets</a>
+              <a class="tab-link" data-task-link="indexes" href="#/console/indexes">Indexes</a>
+              <a class="tab-link" data-task-link="vectors" href="#/console/vectors">Vectors</a>
+              <a class="tab-link" data-task-link="insert" href="#/console/insert">Insert</a>
+              <a class="tab-link" data-task-link="detail" href="#/console/detail">Detail</a>
+              <a class="tab-link" data-task-link="query" href="#/console/query">Query</a>
+              <a class="tab-link" data-task-link="results" href="#/console/results">Results</a>
+            </nav>
+
+            <div class="workspace">
+              <section class="console-card" aria-live="polite">
+                <div class="task-panel" data-task-panel="overview">
+                  <div class="panel-heading">
+                    <h2>Console Overview</h2>
+                    <p class="panel-note">Use the left resource tree and top tabs to keep connection, resources, operations, and results separated.</p>
+                  </div>
+                  <button type="button" id="refresh-overview-button">Refresh overview</button>
+                </div>
+
+                <div class="task-panel" data-task-panel="buckets" hidden>
+                  <div class="panel-heading">
+                    <h2>Bucket Operations</h2>
+                    <p class="panel-note">List buckets, search for one bucket, or create a bucket.</p>
+                  </div>
+                  <form id="bucket-form">
+                    <label>
+                      Bucket
+                      <input name="bucket" value="vectors" autocomplete="off">
+                    </label>
+                    <div class="actions">
+                      <button type="submit" name="action" value="list">List buckets</button>
+                      <button type="submit" name="action" value="get">Search bucket</button>
+                      <button type="submit" name="action" value="create">Create bucket</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div class="task-panel" data-task-panel="indexes" hidden>
+                  <div class="panel-heading">
+                    <h2>Index Operations</h2>
+                    <p class="panel-note">List indexes, inspect one index, or create an index in the selected bucket.</p>
+                  </div>
+                  <form id="index-form">
+                    <label>
+                      Bucket
+                      <input name="bucket" value="vectors" autocomplete="off">
+                    </label>
+                    <label>
+                      Index
+                      <input name="index" value="documents" autocomplete="off">
+                    </label>
+                    <label>
+                      Dimension
+                      <input name="dimension" value="3" inputmode="numeric">
+                    </label>
+                    <div class="actions">
+                      <button type="submit" name="action" value="list">List indexes</button>
+                      <button type="submit" name="action" value="get">Search index</button>
+                      <button type="submit" name="action" value="create">Create index</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div class="task-panel" data-task-panel="vectors" hidden>
+                  <div class="panel-heading">
+                    <h2>Vector List</h2>
+                    <p class="panel-note">List vectors or indexes without leaving the console context.</p>
+                  </div>
+                  <form id="list-form">
+                    <label>
+                      Resource
+                      <select name="resource">
+                        <option value="indexes">Indexes</option>
+                        <option value="vectors">Vectors</option>
+                      </select>
+                    </label>
+                    <label>
+                      Index
+                      <input name="index" value="documents" autocomplete="off">
+                    </label>
+                    <button type="submit">List</button>
+                  </form>
+                </div>
+
+                <div class="task-panel" data-task-panel="insert" hidden>
+                  <div class="panel-heading">
+                    <h2>Insert Vector</h2>
+                    <p class="panel-note">Insert into the currently selected connection index.</p>
+                  </div>
+                  <form id="insert-form">
+                    <label>
+                      Dimension
+                      <input name="dimension" value="3" inputmode="numeric">
+                    </label>
+                    <label>
+                      Key
+                      <input name="key" value="doc-local" autocomplete="off">
+                    </label>
+                    <label>
+                      Vector
+                      <input name="vector" value="0.4, 0.4, 0.8" autocomplete="off">
+                    </label>
+                    <label>
+                      Metadata JSON
+                      <textarea name="metadata">{"title":"Local vector"}</textarea>
+                    </label>
+                    <button type="submit">Insert</button>
+                  </form>
+                </div>
+
+                <div class="task-panel" data-task-panel="detail" hidden>
+                  <div class="panel-heading">
+                    <h2>Vector Detail</h2>
+                    <p class="panel-note">Fetch or delete one vector by key.</p>
+                  </div>
+                  <form id="detail-form">
+                    <label>
+                      Index
+                      <input name="index" value="documents" autocomplete="off">
+                    </label>
+                    <label>
+                      Key
+                      <input name="key" value="doc-intro" autocomplete="off">
+                    </label>
+                    <div class="actions">
+                      <button type="submit" name="action" value="get">Get vector</button>
+                      <button type="submit" name="action" value="delete">Delete vector</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div class="task-panel" data-task-panel="query" hidden>
+                  <div class="panel-heading">
+                    <h2>Vector Search</h2>
+                    <p class="panel-note">Query the selected index and inspect matches in the results panel.</p>
+                  </div>
+                  <form id="query-form">
+                    <label>
+                      Index
+                      <input name="index" value="documents" autocomplete="off">
+                    </label>
+                    <label>
+                      Vector
+                      <input name="vector" value="0.9, 0.1, 0.1" autocomplete="off">
+                    </label>
+                    <label>
+                      Top K
+                      <input name="topK" value="3" inputmode="numeric">
+                    </label>
+                    <label class="checkbox-label">
+                      <input name="includeMetadata" type="checkbox" checked>
+                      Include metadata
+                    </label>
+                    <label>
+                      Filter JSON
+                      <textarea name="filter">{}</textarea>
+                    </label>
+                    <button type="submit">Query</button>
+                  </form>
+                </div>
+
+                <div class="task-panel" data-task-panel="results" hidden>
+                  <div class="panel-heading">
+                    <h2>Results</h2>
+                    <p class="panel-note">Structured results stay visible while raw JSON remains available below.</p>
+                  </div>
+                  <a class="nav-link" href="#/console/query">Open query task</a>
+                </div>
+              </section>
+
+              <section class="results-card">
+                <div class="result-toolbar">
+                  <div>
+                    <h2>Results</h2>
+                    <p class="result-summary" id="result-summary">No request run yet</p>
+                  </div>
+                  <a class="panel-note" href="#/console/results">Focus</a>
+                </div>
+                <div class="result-view" id="result-view"></div>
+                <div class="raw-json">
+                  <pre id="results">{}</pre>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <script type="module">
       import { applySelectedIndexToForms } from "./form-sync.js";
 
       const results = document.querySelector("#results");
+      const resultView = document.querySelector("#result-view");
+      const resultSummary = document.querySelector("#result-summary");
       const status = document.querySelector("#status");
       const overview = document.querySelector("#overview");
+      const loginRoute = document.querySelector("#login-route");
+      const consoleRoute = document.querySelector("#console-route");
+      const activeTaskLabel = document.querySelector("#active-task-label");
+      const taskPanels = Array.from(document.querySelectorAll("[data-task-panel]"));
+      const taskLinks = Array.from(document.querySelectorAll("[data-task-link]"));
+      const routeTasks = new Set(["overview", "buckets", "indexes", "vectors", "insert", "detail", "query", "results"]);
+
+      window.addEventListener("hashchange", applyRoute);
+      document.querySelector("#refresh-overview-button").addEventListener("click", refreshOverview);
 
       refreshOverview();
+      applyRoute();
 
       document.querySelector("#connection-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const body = formObject(event.currentTarget);
-        await request("/api/connection", { method: "PUT", body });
-        await refreshOverview();
+        const connected = await request("/api/connection", { method: "PUT", body });
+        if (connected) {
+          await refreshOverview();
+          setRoute("overview");
+        }
       });
 
       document.querySelector("#bucket-form").addEventListener("submit", async (event) => {
@@ -527,6 +1030,45 @@
         });
       });
 
+      function setRoute(task) {
+        window.location.hash = `#/console/${task}`;
+      }
+
+      function applyRoute() {
+        const hash = window.location.hash || "#/login";
+        if (!window.location.hash) {
+          window.location.hash = hash;
+          return;
+        }
+
+        const match = hash.match(/^#\/console\/?([^/]+)?$/);
+        if (!match) {
+          showLogin();
+          return;
+        }
+
+        const task = routeTasks.has(match[1]) ? match[1] : "overview";
+        showConsole(task);
+      }
+
+      function showLogin() {
+        loginRoute.hidden = false;
+        consoleRoute.hidden = true;
+      }
+
+      function showConsole(task) {
+        loginRoute.hidden = true;
+        consoleRoute.hidden = false;
+        activeTaskLabel.textContent = titleize(task);
+
+        for (const panel of taskPanels) {
+          panel.hidden = panel.dataset.taskPanel !== task;
+        }
+        for (const link of taskLinks) {
+          link.classList.toggle("active", link.dataset.taskLink === task);
+        }
+      }
+
       async function refreshOverview() {
         const overviewBody = await request("/api/overview", { silent: true });
         if (overviewBody) {
@@ -557,6 +1099,7 @@
           if (!options.silent) {
             status.textContent = "Running";
             results.classList.remove("error");
+            resultView.classList.remove("error");
           }
           const response = await fetch(path, {
             method: options.method || "GET",
@@ -565,11 +1108,12 @@
           });
           const body = await response.json();
           if (!options.silent) {
-            results.textContent = JSON.stringify(body, null, 2);
+            renderResult(body);
           }
           if (!response.ok) {
             if (!options.silent) {
               results.classList.add("error");
+              resultView.classList.add("error");
               status.textContent = "Error";
             }
             return null;
@@ -580,12 +1124,122 @@
           return body;
         } catch (error) {
           if (!options.silent) {
-            results.classList.add("error");
-            results.textContent = error.message;
-            status.textContent = "Error";
+            showError(error.message);
           }
           return null;
         }
+      }
+
+      function renderResult(body) {
+        results.textContent = JSON.stringify(body, null, 2);
+        resultView.innerHTML = "";
+
+        if (body && body.error) {
+          resultSummary.textContent = "Request failed";
+          const message = body.error.message || JSON.stringify(body.error);
+          resultView.append(errorBox(message));
+          return;
+        }
+
+        if (Array.isArray(body?.items)) {
+          resultSummary.textContent = `${body.items.length} item${body.items.length === 1 ? "" : "s"}`;
+          resultView.append(renderTable(body.items));
+          return;
+        }
+
+        if (Array.isArray(body?.matches)) {
+          resultSummary.textContent = `${body.matches.length} match${body.matches.length === 1 ? "" : "es"}`;
+          resultView.append(renderTable(body.matches));
+          return;
+        }
+
+        if (body && typeof body === "object" && !Array.isArray(body)) {
+          resultSummary.textContent = "Object detail";
+          resultView.append(renderDetails(body));
+          return;
+        }
+
+        resultSummary.textContent = "Raw result";
+        resultView.append(renderDetails({ value: body }));
+      }
+
+      function renderTable(items) {
+        if (items.length === 0) {
+          return renderDetails({ state: "No rows returned" });
+        }
+
+        const keys = Array.from(new Set(items.flatMap((item) => Object.keys(flattenRow(item)))));
+        const wrapper = document.createElement("div");
+        wrapper.className = "result-table-wrap";
+
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        for (const key of keys) {
+          const th = document.createElement("th");
+          th.textContent = key;
+          headerRow.append(th);
+        }
+        thead.append(headerRow);
+
+        const tbody = document.createElement("tbody");
+        for (const item of items) {
+          const row = document.createElement("tr");
+          const flat = flattenRow(item);
+          for (const key of keys) {
+            const td = document.createElement("td");
+            td.textContent = formatValue(flat[key]);
+            row.append(td);
+          }
+          tbody.append(row);
+        }
+
+        table.append(thead, tbody);
+        wrapper.append(table);
+        return wrapper;
+      }
+
+      function renderDetails(object) {
+        const details = document.createElement("div");
+        details.className = "result-details";
+        for (const [key, value] of Object.entries(object)) {
+          const row = document.createElement("div");
+          row.className = "detail-row";
+          const label = document.createElement("span");
+          label.textContent = key;
+          const content = document.createElement("div");
+          content.textContent = formatValue(value);
+          row.append(label, content);
+          details.append(row);
+        }
+        return details;
+      }
+
+      function errorBox(message) {
+        const box = document.createElement("div");
+        box.className = "error-box";
+        box.textContent = message;
+        return box;
+      }
+
+      function flattenRow(item) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          return { value: item };
+        }
+        return item;
+      }
+
+      function formatValue(value) {
+        if (value === undefined) {
+          return "";
+        }
+        if (value === null) {
+          return "null";
+        }
+        if (typeof value === "object") {
+          return JSON.stringify(value);
+        }
+        return String(value);
       }
 
       function parseJsonField(value, label) {
@@ -599,8 +1253,16 @@
 
       function showError(message) {
         results.classList.add("error");
+        resultView.classList.add("error");
         results.textContent = message;
+        resultSummary.textContent = "Error";
+        resultView.innerHTML = "";
+        resultView.append(errorBox(message));
         status.textContent = "Error";
+      }
+
+      function titleize(value) {
+        return value.charAt(0).toUpperCase() + value.slice(1);
       }
 
       function formObject(form) {
