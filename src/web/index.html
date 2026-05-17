@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S3 Vector Client</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1f2933;
+        --muted: #596775;
+        --line: #d8dee7;
+        --panel: #ffffff;
+        --page: #f4f7fb;
+        --accent: #0f766e;
+        --accent-dark: #115e59;
+        --danger: #b42318;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--page);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      header {
+        border-bottom: 1px solid var(--line);
+        background: #ffffff;
+      }
+
+      .bar,
+      main {
+        width: min(1180px, calc(100vw - 32px));
+        margin: 0 auto;
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 0;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: 0;
+      }
+
+      .status {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+        gap: 20px;
+        padding: 22px 0 32px;
+      }
+
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+      }
+
+      .sidebar,
+      .workbench,
+      .stack {
+        display: grid;
+        gap: 14px;
+        align-content: start;
+      }
+
+      h2 {
+        margin: 0 0 14px;
+        font-size: 17px;
+      }
+
+      form {
+        display: grid;
+        gap: 12px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      input,
+      textarea,
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--ink);
+        font: inherit;
+        padding: 10px 11px;
+        background: #ffffff;
+      }
+
+      textarea {
+        min-height: 86px;
+        resize: vertical;
+      }
+
+      button {
+        border: 0;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #ffffff;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 700;
+        padding: 10px 12px;
+      }
+
+      button:hover {
+        background: var(--accent-dark);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .actions button {
+        flex: 1 1 132px;
+      }
+
+      .vector-row {
+        display: grid;
+        grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.1fr);
+        gap: 14px;
+      }
+
+      .results {
+        min-height: 260px;
+      }
+
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: #111827;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .error {
+        color: var(--danger);
+      }
+
+      @media (max-width: 860px) {
+        main,
+        .vector-row {
+          grid-template-columns: 1fr;
+        }
+
+        .bar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1>S3 Vector Client</h1>
+        <div class="status" id="status">Mock adapter ready</div>
+      </div>
+    </header>
+
+    <main>
+      <div class="sidebar">
+        <section>
+          <h2>Connection</h2>
+          <form id="connection-form">
+            <label>
+              Endpoint and port
+              <input name="endpoint" value="http://127.0.0.1:9000" autocomplete="off">
+            </label>
+            <div class="grid">
+              <label>
+                Region
+                <input name="region" value="us-east-1" autocomplete="off">
+              </label>
+              <label>
+                Bucket
+                <input name="bucket" value="vectors" autocomplete="off">
+              </label>
+            </div>
+            <label>
+              Index
+              <input name="index" value="documents" autocomplete="off">
+            </label>
+            <label>
+              Access key
+              <input name="accessKeyId" value="local-access-key" autocomplete="off">
+            </label>
+            <label>
+              Secret
+              <input name="secretAccessKey" value="local-secret" type="password" autocomplete="off">
+            </label>
+            <button type="submit">Connect</button>
+          </form>
+        </section>
+
+        <section>
+          <h2>Bucket Search</h2>
+          <form id="bucket-form">
+            <label>
+              Bucket
+              <input name="bucket" value="vectors" autocomplete="off">
+            </label>
+            <div class="actions">
+              <button type="submit" name="action" value="list">List buckets</button>
+              <button type="submit" name="action" value="get">Search bucket</button>
+              <button type="submit" name="action" value="create">Create bucket</button>
+            </div>
+          </form>
+        </section>
+
+        <section>
+          <h2>Index Search</h2>
+          <form id="index-form">
+            <label>
+              Bucket
+              <input name="bucket" value="vectors" autocomplete="off">
+            </label>
+            <label>
+              Index
+              <input name="index" value="documents" autocomplete="off">
+            </label>
+            <label>
+              Dimension
+              <input name="dimension" value="3" inputmode="numeric">
+            </label>
+            <div class="actions">
+              <button type="submit" name="action" value="list">List indexes</button>
+              <button type="submit" name="action" value="get">Search index</button>
+              <button type="submit" name="action" value="create">Create index</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div class="workbench">
+        <div class="vector-row">
+          <section>
+            <h2>Vector List</h2>
+            <form id="list-form">
+              <label>
+                Resource
+                <select name="resource">
+                  <option value="indexes">Indexes</option>
+                  <option value="vectors">Vectors</option>
+                </select>
+              </label>
+              <label>
+                Index
+                <input name="index" value="documents" autocomplete="off">
+              </label>
+              <button type="submit">List</button>
+            </form>
+          </section>
+
+          <section>
+            <h2>Insert</h2>
+            <form id="insert-form">
+              <label>
+                Dimension
+                <input name="dimension" value="3" inputmode="numeric">
+              </label>
+              <label>
+                Key
+                <input name="key" value="doc-local" autocomplete="off">
+              </label>
+              <label>
+                Vector
+                <input name="vector" value="0.4, 0.4, 0.8" autocomplete="off">
+              </label>
+              <label>
+                Metadata JSON
+                <textarea name="metadata">{"title":"Local vector"}</textarea>
+              </label>
+              <button type="submit">Insert</button>
+            </form>
+          </section>
+        </div>
+
+        <div class="vector-row">
+          <section>
+            <h2>Query</h2>
+            <form id="query-form">
+              <label>
+                Vector
+                <input name="vector" value="0.9, 0.1, 0.1" autocomplete="off">
+              </label>
+              <label>
+                Top K
+                <input name="topK" value="3" inputmode="numeric">
+              </label>
+              <button type="submit">Query</button>
+            </form>
+          </section>
+
+          <section class="results">
+            <h2>Results</h2>
+            <pre id="results">{}</pre>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const results = document.querySelector("#results");
+      const status = document.querySelector("#status");
+
+      document.querySelector("#connection-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const body = formObject(event.currentTarget);
+        await request("/api/connection", { method: "PUT", body });
+      });
+
+      document.querySelector("#bucket-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = formObject(event.currentTarget);
+        const action = event.submitter.value;
+        if (action === "list") {
+          await request("/api/vector-buckets");
+          return;
+        }
+        if (action === "get") {
+          await request(`/api/vector-buckets/${encodeURIComponent(data.bucket)}`);
+          return;
+        }
+        await request("/api/vector-buckets", { method: "POST", body: { bucket: data.bucket } });
+      });
+
+      document.querySelector("#index-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = formObject(event.currentTarget);
+        const action = event.submitter.value;
+        if (action === "list") {
+          await request("/api/indexes");
+          return;
+        }
+        if (action === "get") {
+          await request(`/api/indexes/${encodeURIComponent(data.index)}`);
+          return;
+        }
+        await request("/api/indexes", {
+          method: "POST",
+          body: {
+            bucket: data.bucket,
+            index: data.index,
+            dimension: Number.parseInt(data.dimension, 10)
+          }
+        });
+      });
+
+      document.querySelector("#list-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = formObject(event.currentTarget);
+        const path = data.resource === "vectors" ? `/api/vectors?index=${encodeURIComponent(data.index)}` : "/api/indexes";
+        await request(path);
+      });
+
+      document.querySelector("#insert-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const connection = formObject(document.querySelector("#connection-form"));
+        const data = formObject(event.currentTarget);
+        const vector = parseVector(data.vector);
+        const dimension = Number.parseInt(data.dimension, 10);
+        if (vector.length !== dimension) {
+          throw new Error(`Vector dimension must be ${dimension}`);
+        }
+        await request("/api/vectors", {
+          method: "POST",
+          body: {
+            index: connection.index,
+            key: data.key,
+            vector,
+            metadata: JSON.parse(data.metadata || "{}")
+          }
+        });
+      });
+
+      document.querySelector("#query-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const connection = formObject(document.querySelector("#connection-form"));
+        const data = formObject(event.currentTarget);
+        await request("/api/query", {
+          method: "POST",
+          body: {
+            index: connection.index,
+            vector: parseVector(data.vector),
+            topK: Number.parseInt(data.topK, 10)
+          }
+        });
+      });
+
+      async function request(path, options = {}) {
+        try {
+          status.textContent = "Running";
+          results.classList.remove("error");
+          const response = await fetch(path, {
+            method: options.method || "GET",
+            headers: options.body ? { "content-type": "application/json" } : undefined,
+            body: options.body ? JSON.stringify(options.body) : undefined
+          });
+          const body = await response.json();
+          results.textContent = JSON.stringify(body, null, 2);
+          if (!response.ok) {
+            results.classList.add("error");
+            status.textContent = "Error";
+            return;
+          }
+          status.textContent = "Ready";
+        } catch (error) {
+          results.classList.add("error");
+          results.textContent = error.message;
+          status.textContent = "Error";
+        }
+      }
+
+      function formObject(form) {
+        return Object.fromEntries(new FormData(form).entries());
+      }
+
+      function parseVector(value) {
+        return value.split(",").map((part) => Number.parseFloat(part.trim()));
+      }
+    </script>
+  </body>
+</html>
