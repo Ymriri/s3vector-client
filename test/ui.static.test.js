@@ -23,11 +23,11 @@ test("web UI exposes the MVP connection and vector operation affordances", async
   assert.match(html, /results/i);
 });
 
-test("web UI exposes P0 overview, resource tree, detail, delete, and query filter affordances", async () => {
+test("web UI exposes P0 overview, detail, delete, and query filter affordances", async () => {
   const html = await readFile(new URL("../src/web/index.html", import.meta.url), "utf8");
 
   assert.match(html, /Overview/i);
-  assert.match(html, /Resource Tree/i);
+  assert.doesNotMatch(html, /Resource Tree/i);
   assert.match(html, /bucket count/i);
   assert.match(html, /index count/i);
   assert.match(html, /vector count/i);

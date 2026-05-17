@@ -80,29 +80,14 @@ test("API supports mock list, insert, and query flow", async (t) => {
   assert.ok(queryBody.matches.some((match) => match.key === "doc-api"));
 });
 
-test("API exposes overview and resource tree read models", async (t) => {
+test("API exposes overview totals", async (t) => {
   const baseUrl = await withServer(t);
 
-  const overview = await jsonFetch(`${baseUrl}/api/overview?index=documents`);
+  const overview = await jsonFetch(`${baseUrl}/api/overview`);
   assert.equal(overview.status, 200);
   assert.equal(overview.body.bucketCount, 2);
   assert.equal(overview.body.indexCount, 2);
-  assert.deepEqual(overview.body.selectedIndex, {
-    name: "documents",
-    bucket: "vectors",
-    dimension: 3,
-    metric: "cosine",
-  });
-  assert.equal(overview.body.selectedIndexVectorCount, 2);
-
-  const tree = await jsonFetch(`${baseUrl}/api/resource-tree`);
-  assert.equal(tree.status, 200);
-  assert.deepEqual(
-    tree.body.buckets.map((bucket) => bucket.name),
-    ["vectors", "support"],
-  );
-  const vectorsBucket = tree.body.buckets.find((bucket) => bucket.name === "vectors");
-  assert.deepEqual(vectorsBucket.indexes, [{ name: "documents", dimension: 3, metric: "cosine" }]);
+  assert.equal(overview.body.vectorCount, 3);
 });
 
 test("API query supports metadata filters and metadata response shaping", async (t) => {

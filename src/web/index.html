@@ -173,35 +173,6 @@
         font-size: 18px;
       }
 
-      .tree {
-        display: grid;
-        gap: 10px;
-        margin: 0;
-        padding: 0;
-      }
-
-      .tree li {
-        list-style: none;
-      }
-
-      .tree button {
-        width: 100%;
-        background: #eef6f5;
-        color: var(--accent-dark);
-        text-align: left;
-      }
-
-      .tree button:hover {
-        background: #d6edeb;
-      }
-
-      .tree-indexes {
-        display: grid;
-        gap: 6px;
-        margin-top: 8px;
-        padding-left: 12px;
-      }
-
       .vector-row {
         display: grid;
         grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.1fr);
@@ -286,15 +257,8 @@
           <div class="metrics" id="overview">
             <div class="metric"><span>Bucket count</span><strong data-field="bucketCount">0</strong></div>
             <div class="metric"><span>Index count</span><strong data-field="indexCount">0</strong></div>
-            <div class="metric"><span>Selected index</span><strong data-field="selectedIndexName">documents</strong></div>
-            <div class="metric"><span>Vector count</span><strong data-field="selectedIndexVectorCount">0</strong></div>
-            <div class="metric"><span>Dimension</span><strong data-field="selectedIndexDimension">3</strong></div>
+            <div class="metric"><span>Vector count</span><strong data-field="vectorCount">0</strong></div>
           </div>
-        </section>
-
-        <section>
-          <h2>Resource Tree</h2>
-          <ul class="tree" id="resource-tree"></ul>
         </section>
 
         <section>
@@ -442,15 +406,14 @@
       const results = document.querySelector("#results");
       const status = document.querySelector("#status");
       const overview = document.querySelector("#overview");
-      const resourceTree = document.querySelector("#resource-tree");
 
-      refreshReadModels();
+      refreshOverview();
 
       document.querySelector("#connection-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const body = formObject(event.currentTarget);
         await request("/api/connection", { method: "PUT", body });
-        await refreshReadModels();
+        await refreshOverview();
       });
 
       document.querySelector("#bucket-form").addEventListener("submit", async (event) => {
@@ -467,7 +430,7 @@
         }
         const created = await request("/api/vector-buckets", { method: "POST", body: { bucket: data.bucket } });
         if (created) {
-          await refreshReadModels();
+          await refreshOverview();
         }
       });
 
@@ -493,7 +456,7 @@
         });
         if (created) {
           applySelectedIndex(created);
-          await refreshReadModels();
+          await refreshOverview();
         }
       });
 
@@ -527,7 +490,7 @@
           }
         });
         if (inserted) {
-          await refreshReadModels();
+          await refreshOverview();
         }
       });
 
@@ -538,7 +501,7 @@
         if (event.submitter.value === "delete") {
           const deleted = await request(path, { method: "DELETE" });
           if (deleted) {
-            await refreshReadModels();
+            await refreshOverview();
           }
           return;
         }
@@ -564,51 +527,17 @@
         });
       });
 
-      async function refreshReadModels() {
-        const connection = formObject(document.querySelector("#connection-form"));
-        const [overviewBody, treeBody] = await Promise.all([
-          request(`/api/overview?index=${encodeURIComponent(connection.index)}`, { silent: true }),
-          request("/api/resource-tree", { silent: true })
-        ]);
+      async function refreshOverview() {
+        const overviewBody = await request("/api/overview", { silent: true });
         if (overviewBody) {
           renderOverview(overviewBody);
-        }
-        if (treeBody) {
-          renderResourceTree(treeBody);
         }
       }
 
       function renderOverview(body) {
         overview.querySelector('[data-field="bucketCount"]').textContent = body.bucketCount;
         overview.querySelector('[data-field="indexCount"]').textContent = body.indexCount;
-        overview.querySelector('[data-field="selectedIndexName"]').textContent = body.selectedIndex?.name || "None";
-        overview.querySelector('[data-field="selectedIndexVectorCount"]').textContent = body.selectedIndexVectorCount;
-        overview.querySelector('[data-field="selectedIndexDimension"]').textContent = body.selectedIndex?.dimension || "None";
-      }
-
-      function renderResourceTree(body) {
-        resourceTree.textContent = "";
-        for (const bucket of body.buckets) {
-          const item = document.createElement("li");
-          const bucketLabel = document.createElement("strong");
-          bucketLabel.textContent = bucket.name;
-          item.append(bucketLabel);
-
-          const indexList = document.createElement("div");
-          indexList.className = "tree-indexes";
-          for (const index of bucket.indexes) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.textContent = `${index.name} (${index.dimension}d, ${index.metric})`;
-            button.addEventListener("click", async () => {
-              applySelectedIndex({ ...index, bucket: bucket.name });
-              await refreshReadModels();
-            });
-            indexList.append(button);
-          }
-          item.append(indexList);
-          resourceTree.append(item);
-        }
+        overview.querySelector('[data-field="vectorCount"]').textContent = body.vectorCount;
       }
 
       function applySelectedIndex(selection) {

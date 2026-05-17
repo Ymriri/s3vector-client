@@ -33,17 +33,16 @@ npm test
 
 - Configurable S3 Vector-compatible endpoint fields with explicit host/port validation.
 - In-memory mock adapter with deterministic buckets, indexes, vectors, policies, tags, and similarity query results.
-- HTTP API for health, connection, vector buckets, indexes, vectors, query, policy, tags, and local UI read models.
-- Static Web UI for connection setup, overview, bucket-to-index resource tree, bucket search/create, index search/create with dimension, vector list, insert, detail/delete, query, and result/error display.
+- HTTP API for health, connection, overview totals, vector buckets, indexes, vectors, query, policy, and tags.
+- Static Web UI for connection setup, overview totals, bucket search/create, index search/create with dimension, vector list, insert, detail/delete, query, and result/error display.
 - Query supports strict metadata scalar equality filters. Metadata is included by default and is omitted only when `includeMetadata` is explicitly `false`.
 - Secrets are accepted only as in-memory connection fields and are not echoed by API responses.
 
 ## Local UI Read Models
 
-The overview and resource tree endpoints are server-composed helpers for the static UI, not adapter methods:
+The overview endpoint is a server-composed helper for the static UI, not an adapter method:
 
-- `GET /api/overview?index=documents`
-- `GET /api/resource-tree`
+- `GET /api/overview`
 
 ## Out Of Scope
 
