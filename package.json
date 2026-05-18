@@ -6,5 +6,8 @@
   "scripts": {
     "start": "node src/main.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3vectors": "^3.1048.0"
   }
 }

@@ -41,6 +41,66 @@ test("API exposes health and connection configuration endpoints", async (t) => {
   assert.equal(body.secretAccessKey, undefined);
 });
 
+test("API defaults to the real S3 Vectors adapter and requires a connection", async (t) => {
+  const server = createApiServer();
+  await server.listen(0);
+  t.after(async () => {
+    await server.close();
+  });
+
+  const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  const health = await fetch(`${baseUrl}/api/health`);
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { ok: true, adapter: "s3vectors" });
+
+  const indexes = await fetch(`${baseUrl}/api/indexes`);
+  assert.equal(indexes.status, 400);
+  assert.equal((await indexes.json()).error.code, "VALIDATION_ERROR");
+});
+
+test("API surfaces non-500 SDK service errors without leaking secrets", async (t) => {
+  const server = createApiServer({
+    adapterMode: "s3vectors",
+    adapterFactory: (config) => ({
+      async listIndexes() {
+        const error = new Error(`service rejected ${config.accessKeyId} and ${config.secretAccessKey}`);
+        error.name = "AccessDeniedException";
+        error.$metadata = { httpStatusCode: 403 };
+        throw error;
+      },
+    }),
+  });
+  await server.listen(0);
+  t.after(async () => {
+    await server.close();
+  });
+
+  const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+  await jsonFetch(`${baseUrl}/api/connection`, {
+    method: "PUT",
+    body: {
+      endpoint: "http://127.0.0.1:9000",
+      region: "us-east-1",
+      accessKeyId: "AKIA_TEST_ACCESS",
+      secretAccessKey: "TEST_SECRET_VALUE",
+      bucket: "vectors",
+      index: "documents",
+    },
+  });
+
+  const response = await fetch(`${baseUrl}/api/indexes`);
+  assert.notEqual(response.status, 200);
+  const body = await response.json();
+  assert.equal(response.status, 403);
+  assert.equal(body.error.code, "AccessDeniedException");
+  assert.match(body.error.message, /\[redacted\]/);
+  assert.equal(JSON.stringify(body).includes("AKIA_TEST_ACCESS"), false);
+  assert.equal(JSON.stringify(body).includes("TEST_SECRET_VALUE"), false);
+});
+
 test("API supports mock list, insert, and query flow", async (t) => {
   const baseUrl = await withServer(t);
 

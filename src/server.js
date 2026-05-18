@@ -5,16 +5,17 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseConnectionConfig, ValidationError } from "./config.js";
+import { createAwsS3VectorAdapter } from "./adapters/aws-s3-vector-adapter.js";
 import { createMockS3VectorAdapter } from "./adapters/mock-s3-vector-adapter.js";
 
 const webRoot = fileURLToPath(new URL("./web", import.meta.url));
 
-export function createApiServer({ adapterMode = "mock" } = {}) {
-  if (adapterMode !== "mock") {
+export function createApiServer({ adapterMode = "s3vectors", adapterFactory = createAwsS3VectorAdapter } = {}) {
+  if (!["mock", "s3vectors"].includes(adapterMode)) {
     throw new Error(`unsupported adapter mode: ${adapterMode}`);
   }
 
-  const adapter = createMockS3VectorAdapter();
+  let adapter = adapterMode === "mock" ? createMockS3VectorAdapter() : null;
   let connectionConfig = null;
 
   const httpServer = createServer(async (request, response) => {
@@ -26,11 +27,19 @@ export function createApiServer({ adapterMode = "mock" } = {}) {
           request,
           response,
           url,
-          adapter,
           adapterMode,
+          getAdapter: () => {
+            if (!adapter) {
+              throw new ValidationError("connection is required before running S3 Vector operations");
+            }
+            return adapter;
+          },
           getConnection: () => connectionConfig,
           setConnection: (next) => {
             connectionConfig = next;
+            if (adapterMode === "s3vectors") {
+              adapter = adapterFactory(next);
+            }
           },
         });
         return;
@@ -38,7 +47,7 @@ export function createApiServer({ adapterMode = "mock" } = {}) {
 
       await serveStatic(request, response, url);
     } catch (error) {
-      writeError(response, error);
+      writeError(response, error, connectionConfig);
     }
   });
 
@@ -64,7 +73,7 @@ export function createApiServer({ adapterMode = "mock" } = {}) {
 }
 
 async function routeApi(context) {
-  const { request, response, url, adapter, adapterMode, getConnection, setConnection } = context;
+  const { request, response, url, adapterMode, getAdapter, getConnection, setConnection } = context;
   const method = request.method ?? "GET";
   const path = url.pathname;
 
@@ -93,17 +102,17 @@ async function routeApi(context) {
   }
 
   if (method === "GET" && path === "/api/overview") {
-    writeJson(response, 200, await getOverview(adapter));
+    writeJson(response, 200, await getOverview(getAdapter()));
     return;
   }
 
   if (path === "/api/vector-buckets") {
     if (method === "GET") {
-      writeJson(response, 200, { items: await adapter.listVectorBuckets() });
+      writeJson(response, 200, { items: await getAdapter().listVectorBuckets() });
       return;
     }
     if (method === "POST") {
-      writeJson(response, 201, await adapter.createVectorBucket(await readJson(request)));
+      writeJson(response, 201, await getAdapter().createVectorBucket(await readJson(request)));
       return;
     }
   }
@@ -112,22 +121,22 @@ async function routeApi(context) {
   if (bucketMatch) {
     const bucket = decodeURIComponent(bucketMatch[1]);
     if (method === "GET") {
-      writeJson(response, 200, await adapter.getVectorBucket({ bucket }));
+      writeJson(response, 200, await getAdapter().getVectorBucket({ bucket }));
       return;
     }
     if (method === "DELETE") {
-      writeJson(response, 200, await adapter.deleteVectorBucket({ bucket }));
+      writeJson(response, 200, await getAdapter().deleteVectorBucket({ bucket }));
       return;
     }
   }
 
   if (path === "/api/indexes") {
     if (method === "GET") {
-      writeJson(response, 200, { items: await adapter.listIndexes() });
+      writeJson(response, 200, { items: await getAdapter().listIndexes({ bucket: url.searchParams.get("bucket") || undefined }) });
       return;
     }
     if (method === "POST") {
-      writeJson(response, 201, await adapter.createIndex(await readJson(request)));
+      writeJson(response, 201, await getAdapter().createIndex(await readJson(request)));
       return;
     }
   }
@@ -136,22 +145,22 @@ async function routeApi(context) {
   if (indexMatch) {
     const index = decodeURIComponent(indexMatch[1]);
     if (method === "GET") {
-      writeJson(response, 200, await adapter.getIndex({ index }));
+      writeJson(response, 200, await getAdapter().getIndex({ index, bucket: url.searchParams.get("bucket") || undefined }));
       return;
     }
     if (method === "DELETE") {
-      writeJson(response, 200, await adapter.deleteIndex({ index }));
+      writeJson(response, 200, await getAdapter().deleteIndex({ index, bucket: url.searchParams.get("bucket") || undefined }));
       return;
     }
   }
 
   if (path === "/api/vectors") {
     if (method === "GET") {
-      writeJson(response, 200, { items: await adapter.listVectors({ index: url.searchParams.get("index") }) });
+      writeJson(response, 200, { items: await getAdapter().listVectors({ index: url.searchParams.get("index"), bucket: url.searchParams.get("bucket") || undefined }) });
       return;
     }
     if (method === "POST") {
-      writeJson(response, 201, await adapter.putVector(await readJson(request)));
+      writeJson(response, 201, await getAdapter().putVector(await readJson(request)));
       return;
     }
   }
@@ -161,46 +170,46 @@ async function routeApi(context) {
     const key = decodeURIComponent(vectorMatch[1]);
     const index = url.searchParams.get("index");
     if (method === "GET") {
-      writeJson(response, 200, await adapter.getVector({ index, key }));
+      writeJson(response, 200, await getAdapter().getVector({ index, key, bucket: url.searchParams.get("bucket") || undefined }));
       return;
     }
     if (method === "DELETE") {
-      writeJson(response, 200, await adapter.deleteVector({ index, key }));
+      writeJson(response, 200, await getAdapter().deleteVector({ index, key, bucket: url.searchParams.get("bucket") || undefined }));
       return;
     }
   }
 
   if (method === "POST" && path === "/api/query") {
-    writeJson(response, 200, await adapter.queryVectors(await readJson(request)));
+    writeJson(response, 200, await getAdapter().queryVectors(await readJson(request)));
     return;
   }
 
   if (path === "/api/policy") {
     if (method === "GET") {
-      writeJson(response, 200, await adapter.getPolicy({ bucket: url.searchParams.get("bucket") }));
+      writeJson(response, 200, await getAdapter().getPolicy({ bucket: url.searchParams.get("bucket") || undefined }));
       return;
     }
     if (method === "PUT") {
-      writeJson(response, 200, await adapter.putPolicy(await readJson(request)));
+      writeJson(response, 200, await getAdapter().putPolicy(await readJson(request)));
       return;
     }
     if (method === "DELETE") {
-      writeJson(response, 200, await adapter.deletePolicy({ bucket: url.searchParams.get("bucket") }));
+      writeJson(response, 200, await getAdapter().deletePolicy({ bucket: url.searchParams.get("bucket") || undefined }));
       return;
     }
   }
 
   if (path === "/api/tags") {
     if (method === "GET") {
-      writeJson(response, 200, await adapter.listTags({ resource: url.searchParams.get("resource") }));
+      writeJson(response, 200, await getAdapter().listTags({ resource: url.searchParams.get("resource") }));
       return;
     }
     if (method === "POST") {
-      writeJson(response, 200, await adapter.tagResource(await readJson(request)));
+      writeJson(response, 200, await getAdapter().tagResource(await readJson(request)));
       return;
     }
     if (method === "DELETE") {
-      writeJson(response, 200, await adapter.untagResource(await readJson(request)));
+      writeJson(response, 200, await getAdapter().untagResource(await readJson(request)));
       return;
     }
   }
@@ -269,11 +278,24 @@ function writeJson(response, statusCode, payload) {
   response.end(JSON.stringify(payload));
 }
 
-function writeError(response, error) {
-  const statusCode = error.statusCode ?? 500;
-  const code = error.code ?? "INTERNAL_ERROR";
-  const message = statusCode === 500 ? "Internal server error" : error.message;
+function writeError(response, error, connectionConfig) {
+  const statusCode = error.statusCode ?? error.$metadata?.httpStatusCode ?? 500;
+  const code = error.code ?? error.name ?? "INTERNAL_ERROR";
+  const message = statusCode === 500 ? "Internal server error" : redactSecrets(error.message, connectionConfig);
   writeJson(response, statusCode, { error: { code, message } });
+}
+
+function redactSecrets(message = "", connectionConfig) {
+  let redacted = String(message);
+  for (const value of [
+    connectionConfig?.accessKeyId,
+    connectionConfig?.secretAccessKey,
+  ]) {
+    if (typeof value === "string" && value !== "") {
+      redacted = redacted.split(value).join("[redacted]");
+    }
+  }
+  return redacted;
 }
 
 function contentType(filePath) {
